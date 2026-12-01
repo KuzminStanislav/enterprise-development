@@ -1,6 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
-using System.ComponentModel.DataAnnotations.Schema;
-using FoodDelivery.Domain.Enums;
+using System.ComponentModel.DataAnnotations;
 
 namespace FoodDelivery.Domain.Entities;
 
@@ -43,7 +41,7 @@ public class Dish
     /// <summary>
     /// Категория блюда
     /// </summary>
-    public DishCategory Category { get; set; }
+    public required DishCategory Category { get; set; }
 
     /// <summary>
     /// Ресторан, в меню которого входит блюдо

@@ -1,4 +1,4 @@
-﻿using FoodDelivery.Domain.Entities;
+using FoodDelivery.Domain.Entities;
 
 namespace FoodDelivery.Tests;
 
@@ -8,10 +8,7 @@ namespace FoodDelivery.Tests;
 /// <param name="fixture">Тестовые данные</param>
 public class QueriesTest(QueriesTestFixture fixture) : IClassFixture<QueriesTestFixture>
 {
-    private readonly List<Customer> _customers = fixture.Customers;
     private readonly List<Restaurant> _restaurants = fixture.Restaurants;
-    private readonly List<Dish> _dishes = fixture.Dishes;
-    private readonly List<Courier> _couriers = fixture.Couriers;
     private readonly List<Order> _orders = fixture.Orders;
 
     /// <summary>
@@ -20,8 +17,8 @@ public class QueriesTest(QueriesTestFixture fixture) : IClassFixture<QueriesTest
     [Fact]
     public void GetTopFiveRestaurantsByOrderCount()
     {
-        var expectedTopIds = new List<int> { 1, 2, 3, 4, 6 };
-        var expectedOrderCounts = new Dictionary<int, int>
+        List<int> expectedTopIds = [1, 2, 3, 4, 6];
+        Dictionary<int, int> expectedOrderCounts = new()
         {
             [1] = 3,
             [2] = 3,
@@ -55,7 +52,7 @@ public class QueriesTest(QueriesTestFixture fixture) : IClassFixture<QueriesTest
     [Fact]
     public void GetOrdersWithMinDeliveryTime()
     {
-        var expectedOrderIds = new List<int> { 9 };
+        List<int> expectedOrderIds = [9];
         var expectedMinDuration = TimeSpan.FromMinutes(25);
 
         var minDuration = _orders.Min(o => o.DeliveryTime - o.OrderTime);
@@ -76,7 +73,7 @@ public class QueriesTest(QueriesTestFixture fixture) : IClassFixture<QueriesTest
     public void GetCustomersByRestaurantOrderedByName()
     {
         var targetRestaurantId = 1;
-        var expectedCustomerNames = new List<string>
+        var expectedCustomerNames = new[]
         {
             "Анна Иванова",
             "Иван Лапшин",
@@ -104,11 +101,11 @@ public class QueriesTest(QueriesTestFixture fixture) : IClassFixture<QueriesTest
         var endDate = new DateTime(2026, 5, 31, 23, 59, 59);
 
         var expectedSummary = new List<(string CategoryName, int OrderCount, decimal AverageAmount, decimal TotalAmount)>
-    {
-        ("Основные блюда", 5, 2260m, 11300m),
-        ("Пицца", 1, 1200m, 1200m),
-        ("Фастфуд", 4, 1325m, 5300m)
-    };
+        {
+            ("Основные блюда", 5, 2260m, 11300m),
+            ("Пицца", 1, 1200m, 1200m),
+            ("Фастфуд", 4, 1325m, 5300m)
+        };
 
         var summary = _orders
             .Where(o => o.OrderTime >= startDate && o.OrderTime <= endDate)
