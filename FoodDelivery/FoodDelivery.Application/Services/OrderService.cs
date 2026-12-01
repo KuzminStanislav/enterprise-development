@@ -6,15 +6,17 @@ using FoodDelivery.Domain.Interfaces;
 namespace FoodDelivery.Application.Services;
 
 /// <summary>
-/// Управляет заказами на доставку еды и связывает их с клиентом и рестораном
+/// Управляет заказами на доставку еды и связанными с ними сущностями
 /// </summary>
 /// <param name="repository">Репозиторий заказов</param>
 /// <param name="customerRepository">Репозиторий клиентов</param>
 /// <param name="restaurantRepository">Репозиторий ресторанов</param>
+/// <param name="courierRepository">Репозиторий курьеров</param>
 public sealed class OrderService(
     IOrderRepository repository,
     ICustomerRepository customerRepository,
-    IRestaurantRepository restaurantRepository) : IOrderService
+    IRestaurantRepository restaurantRepository,
+    ICourierRepository courierRepository) : IOrderService
 {
     /// <summary>
     /// Возвращает все заказы из хранилища
@@ -32,24 +34,28 @@ public sealed class OrderService(
         await repository.GetByIdAsync(id) is { } x ? Map(x) : null;
 
     /// <summary>
-    /// Оформляет новый заказ и подставляет связанные сущности клиента и ресторана
+    /// Оформляет новый заказ и подставляет связанные сущности
     /// </summary>
     /// <param name="dto">Данные создаваемого заказа</param>
     /// <returns>Созданный заказ</returns>
     public async Task<OrderDto> CreateAsync(CreateOrderDto dto)
     {
         var customer = await customerRepository.GetByIdAsync(dto.CustomerId)
-            ?? new Customer { Id = dto.CustomerId, Name = string.Empty, Phone = string.Empty, DeliveryAddress = string.Empty };
+            ?? throw new ArgumentException("Клиент не найден");
+
         var restaurant = await restaurantRepository.GetByIdAsync(dto.RestaurantId)
-            ?? new Restaurant { Id = dto.RestaurantId, Name = string.Empty, Address = string.Empty, WorkingHours = string.Empty };
+            ?? throw new ArgumentException("Ресторан не найден");
+
+        var courier = await GetCourierAsync(dto.CourierId);
 
         var entity = new Order
         {
             CustomerId = dto.CustomerId,
             RestaurantId = dto.RestaurantId,
-            CourierId = dto.CourierId,
+            CourierId = courier?.Id,
             Customer = customer,
             Restaurant = restaurant,
+            Courier = courier,
             DeliveryAddress = dto.DeliveryAddress,
             OrderTime = dto.OrderTime,
             DeliveryTime = dto.DeliveryTime,
@@ -71,9 +77,20 @@ public sealed class OrderService(
         var existing = await repository.GetByIdAsync(id);
         if (existing is null) return false;
 
+        var customer = await customerRepository.GetByIdAsync(dto.CustomerId)
+            ?? throw new ArgumentException("Клиент не найден");
+
+        var restaurant = await restaurantRepository.GetByIdAsync(dto.RestaurantId)
+            ?? throw new ArgumentException("Ресторан не найден");
+
+        var courier = await GetCourierAsync(dto.CourierId);
+
         existing.CustomerId = dto.CustomerId;
+        existing.Customer = customer;
         existing.RestaurantId = dto.RestaurantId;
-        existing.CourierId = dto.CourierId;
+        existing.Restaurant = restaurant;
+        existing.CourierId = courier?.Id;
+        existing.Courier = courier;
         existing.DeliveryAddress = dto.DeliveryAddress;
         existing.OrderTime = dto.OrderTime;
         existing.DeliveryTime = dto.DeliveryTime;
@@ -92,8 +109,22 @@ public sealed class OrderService(
     {
         var existing = await repository.GetByIdAsync(id);
         if (existing is null) return false;
+
         await repository.DeleteAsync(id);
         return true;
+    }
+
+    /// <summary>
+    /// Находит назначенного курьера
+    /// </summary>
+    /// <param name="id">Идентификатор курьера</param>
+    /// <returns>Назначенный курьер</returns>
+    private async Task<Courier?> GetCourierAsync(int? id)
+    {
+        if (id is null or 0) return null;
+
+        return await courierRepository.GetByIdAsync(id.Value)
+            ?? throw new ArgumentException("Курьер не найден");
     }
 
     /// <summary>

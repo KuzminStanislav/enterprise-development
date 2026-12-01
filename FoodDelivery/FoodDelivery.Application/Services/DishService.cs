@@ -10,9 +10,11 @@ namespace FoodDelivery.Application.Services;
 /// </summary>
 /// <param name="repository">Репозиторий блюд</param>
 /// <param name="categoryRepository">Репозиторий категорий блюд</param>
+/// <param name="restaurantRepository">Репозиторий ресторанов</param>
 public sealed class DishService(
     IDishRepository repository,
-    IDishCategoryRepository categoryRepository) : IDishService
+    IDishCategoryRepository categoryRepository,
+    IRestaurantRepository restaurantRepository) : IDishService
 {
     /// <summary>
     /// Возвращает все блюда из каталога
@@ -30,18 +32,22 @@ public sealed class DishService(
         await repository.GetByIdAsync(id) is { } x ? Map(x) : null;
 
     /// <summary>
-    /// Создаёт новое блюдо и привязывает его к категории
+    /// Создаёт новое блюдо и привязывает его к категории и ресторану
     /// </summary>
     /// <param name="dto">Параметры нового блюда</param>
     /// <returns>Созданное блюдо</returns>
     public async Task<DishDto> CreateAsync(CreateDishDto dto)
     {
         var category = await categoryRepository.GetByIdAsync(dto.CategoryId)
-            ?? new DishCategory { Id = dto.CategoryId, Name = string.Empty };
+            ?? throw new ArgumentException("Категория блюда не найдена");
+
+        var restaurant = await restaurantRepository.GetByIdAsync(dto.RestaurantId)
+            ?? throw new ArgumentException("Ресторан не найден");
 
         var entity = new Dish
         {
             RestaurantId = dto.RestaurantId,
+            Restaurant = restaurant,
             Name = dto.Name,
             Weight = dto.Weight,
             Price = dto.Price,
@@ -65,9 +71,13 @@ public sealed class DishService(
         if (existing is null) return false;
 
         var category = await categoryRepository.GetByIdAsync(dto.CategoryId)
-            ?? existing.Category;
+            ?? throw new ArgumentException("Категория блюда не найдена");
+
+        var restaurant = await restaurantRepository.GetByIdAsync(dto.RestaurantId)
+            ?? throw new ArgumentException("Ресторан не найден");
 
         existing.RestaurantId = dto.RestaurantId;
+        existing.Restaurant = restaurant;
         existing.Name = dto.Name;
         existing.Weight = dto.Weight;
         existing.Price = dto.Price;
@@ -87,6 +97,7 @@ public sealed class DishService(
     {
         var existing = await repository.GetByIdAsync(id);
         if (existing is null) return false;
+
         await repository.DeleteAsync(id);
         return true;
     }

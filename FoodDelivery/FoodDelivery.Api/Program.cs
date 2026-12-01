@@ -2,8 +2,9 @@ using System.Reflection;
 using FoodDelivery.Application.Services;
 using FoodDelivery.Contracts.Interfaces;
 using FoodDelivery.Domain.Interfaces;
-using FoodDelivery.Domain.Seeds;
-using FoodDelivery.Infrastructure.InMemory.Repositories;
+using FoodDelivery.Infrastructure.EntityFrameworkCore.Context;
+using FoodDelivery.Infrastructure.EntityFrameworkCore.Repositories;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,18 +14,28 @@ builder.Services.AddSwaggerGen(options =>
 {
     var xmlFile = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
     var xmlPath = Path.Combine(AppContext.BaseDirectory, xmlFile);
+
     if (File.Exists(xmlPath))
     {
         options.IncludeXmlComments(xmlPath);
     }
 });
 
-builder.Services.AddSingleton<ICustomerRepository, InMemoryCustomerRepository>();
-builder.Services.AddSingleton<IRestaurantRepository, InMemoryRestaurantRepository>();
-builder.Services.AddSingleton<IDishCategoryRepository, InMemoryDishCategoryRepository>();
-builder.Services.AddSingleton<IDishRepository, InMemoryDishRepository>();
-builder.Services.AddSingleton<ICourierRepository, InMemoryCourierRepository>();
-builder.Services.AddSingleton<IOrderRepository, InMemoryOrderRepository>();
+var connectionString = builder.Configuration
+    .GetConnectionString("food-delivery-db")
+    ?? throw new InvalidOperationException("Не задана строка подключения к базе данных");
+
+builder.Services.AddDbContext<FoodDeliveryDbContext>(options =>
+    options.UseMySql(
+        connectionString,
+        new MySqlServerVersion(new Version(8, 4, 0))));
+
+builder.Services.AddScoped<ICustomerRepository, EfCustomerRepository>();
+builder.Services.AddScoped<IRestaurantRepository, EfRestaurantRepository>();
+builder.Services.AddScoped<IDishCategoryRepository, EfDishCategoryRepository>();
+builder.Services.AddScoped<IDishRepository, EfDishRepository>();
+builder.Services.AddScoped<ICourierRepository, EfCourierRepository>();
+builder.Services.AddScoped<IOrderRepository, EfOrderRepository>();
 
 builder.Services.AddScoped<ICustomerService, CustomerService>();
 builder.Services.AddScoped<IRestaurantService, RestaurantService>();
@@ -36,7 +47,13 @@ builder.Services.AddScoped<IAnalyticsService, AnalyticsService>();
 
 var app = builder.Build();
 
-await SeedDataAsync(app.Services);
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider
+        .GetRequiredService<FoodDeliveryDbContext>();
+
+    await dbContext.Database.MigrateAsync();
+}
 
 app.UseSwagger();
 app.UseSwaggerUI();
@@ -44,25 +61,3 @@ app.UseSwaggerUI();
 app.MapControllers();
 
 app.Run();
-
-static async Task SeedDataAsync(IServiceProvider services)
-{
-    using var scope = services.CreateScope();
-    var provider = scope.ServiceProvider;
-
-    var customerRepo = provider.GetRequiredService<ICustomerRepository>();
-    var restaurantRepo = provider.GetRequiredService<IRestaurantRepository>();
-    var categoryRepo = provider.GetRequiredService<IDishCategoryRepository>();
-    var dishRepo = provider.GetRequiredService<IDishRepository>();
-    var courierRepo = provider.GetRequiredService<ICourierRepository>();
-    var orderRepo = provider.GetRequiredService<IOrderRepository>();
-
-    var seed = new DataSeed();
-
-    foreach (var item in seed.Customers) await customerRepo.AddAsync(item);
-    foreach (var item in seed.Restaurants) await restaurantRepo.AddAsync(item);
-    foreach (var item in seed.DishCategories) await categoryRepo.AddAsync(item);
-    foreach (var item in seed.Dishes) await dishRepo.AddAsync(item);
-    foreach (var item in seed.Couriers) await courierRepo.AddAsync(item);
-    foreach (var item in seed.Orders) await orderRepo.AddAsync(item);
-}
