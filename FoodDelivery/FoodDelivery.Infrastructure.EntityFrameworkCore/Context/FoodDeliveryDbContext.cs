@@ -111,5 +111,7 @@ public class FoodDeliveryDbContext(
                 .HasForeignKey(x => x.CourierId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
+
+        DbSeed.Seed(modelBuilder);
     }
 }
