@@ -16,9 +16,16 @@ public class FoodDeliveryDbContextFactory
     /// <returns>Контекст базы данных</returns>
     public FoodDeliveryDbContext CreateDbContext(string[] args)
     {
-        var connectionString =
-            Environment.GetEnvironmentVariable("ConnectionStrings__food-delivery-db")
-            ?? "Server=localhost;Database=food_delivery;User=root;";
+        var connectionString = Environment.GetEnvironmentVariable(
+            "ConnectionStrings__food-delivery-db");
+
+        if (string.IsNullOrWhiteSpace(connectionString))
+        {
+            throw new InvalidOperationException(
+                "Не задана переменная окружения " +
+                "'ConnectionStrings__food-delivery-db'. " +
+                "Укажите строку подключения к MySQL перед выполнением команды EF Core.");
+        }
 
         var options = new DbContextOptionsBuilder<FoodDeliveryDbContext>()
             .UseMySql(

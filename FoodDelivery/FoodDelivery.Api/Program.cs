@@ -5,6 +5,7 @@ using FoodDelivery.Domain.Interfaces;
 using FoodDelivery.Infrastructure.EntityFrameworkCore.Context;
 using FoodDelivery.Infrastructure.EntityFrameworkCore.Repositories;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,14 +24,7 @@ builder.Services.AddSwaggerGen(options =>
     }
 });
 
-var connectionString = builder.Configuration
-    .GetConnectionString("food-delivery-db")
-    ?? throw new InvalidOperationException("Не задана строка подключения к базе данных");
-
-builder.Services.AddDbContext<FoodDeliveryDbContext>(options =>
-    options.UseMySql(
-        connectionString,
-        new MySqlServerVersion(new Version(8, 4, 0))));
+builder.AddMySqlDbContext<FoodDeliveryDbContext>("food-delivery-db");
 
 builder.AddNatsClient("nats");
 

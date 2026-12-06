@@ -53,16 +53,23 @@ public sealed class OrderService(
             CustomerId = dto.CustomerId,
             RestaurantId = dto.RestaurantId,
             CourierId = courier?.Id,
+
             Customer = customer,
             Restaurant = restaurant,
             Courier = courier,
+
             DeliveryAddress = dto.DeliveryAddress,
             OrderTime = dto.OrderTime,
             DeliveryTime = dto.DeliveryTime,
-            TotalAmount = dto.TotalAmount
+            TotalAmount = dto.TotalAmount,
+
+            Status = dto.Status,
+            PaymentMethod = dto.PaymentMethod,
+            Comment = dto.Comment
         };
 
         await repository.AddAsync(entity);
+
         return Map(entity);
     }
 
@@ -87,16 +94,24 @@ public sealed class OrderService(
 
         existing.CustomerId = dto.CustomerId;
         existing.Customer = customer;
+
         existing.RestaurantId = dto.RestaurantId;
         existing.Restaurant = restaurant;
+
         existing.CourierId = courier?.Id;
         existing.Courier = courier;
+
         existing.DeliveryAddress = dto.DeliveryAddress;
         existing.OrderTime = dto.OrderTime;
         existing.DeliveryTime = dto.DeliveryTime;
         existing.TotalAmount = dto.TotalAmount;
 
+        existing.Status = dto.Status;
+        existing.PaymentMethod = dto.PaymentMethod;
+        existing.Comment = dto.Comment;
+
         await repository.UpdateAsync(existing);
+
         return true;
     }
 
@@ -111,6 +126,7 @@ public sealed class OrderService(
         if (existing is null) return false;
 
         await repository.DeleteAsync(id);
+
         return true;
     }
 
@@ -130,14 +146,19 @@ public sealed class OrderService(
     /// <summary>
     /// Формирует объект заказа из доменной сущности
     /// </summary>
+    /// <param name="x">Доменная сущность заказа</param>
+    /// <returns>Модель заказа для чтения</returns>
     private static OrderDto Map(Order x) =>
         new(
             x.Id,
             x.CustomerId,
             x.RestaurantId,
-            x.CourierId ?? 0,
+            x.CourierId,
             x.DeliveryAddress,
             x.OrderTime,
             x.DeliveryTime,
-            x.TotalAmount);
+            x.TotalAmount,
+            x.Status,
+            x.PaymentMethod,
+            x.Comment);
 }

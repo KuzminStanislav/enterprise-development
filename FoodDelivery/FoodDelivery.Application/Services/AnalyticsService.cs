@@ -43,9 +43,12 @@ public sealed class AnalyticsService(
     public async Task<(TimeSpan MinDuration, IReadOnlyList<OrderDto> Orders)> GetOrdersWithMinDeliveryTimeAsync()
     {
         var orders = await orderRepository.GetAllAsync();
-        if (orders.Count == 0) return (TimeSpan.Zero, []);
+
+        if (orders.Count == 0)
+            return (TimeSpan.Zero, []);
 
         var minDuration = orders.Min(o => o.DeliveryTime - o.OrderTime);
+
         var fastOrders = orders
             .Where(o => (o.DeliveryTime - o.OrderTime) == minDuration)
             .OrderBy(o => o.Id)
@@ -53,11 +56,14 @@ public sealed class AnalyticsService(
                 o.Id,
                 o.CustomerId,
                 o.RestaurantId,
-                o.CourierId ?? 0,
+                o.CourierId,
                 o.DeliveryAddress,
                 o.OrderTime,
                 o.DeliveryTime,
-                o.TotalAmount))
+                o.TotalAmount,
+                o.Status,
+                o.PaymentMethod,
+                o.Comment))
             .ToList();
 
         return (minDuration, fastOrders);

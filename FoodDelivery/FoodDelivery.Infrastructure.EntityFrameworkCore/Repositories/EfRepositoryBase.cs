@@ -31,6 +31,7 @@ public abstract class EfRepositoryBase<T>(
     public async Task<IReadOnlyList<T>> GetAllAsync()
     {
         return await GetQuery()
+            .AsNoTracking()
             .OrderBy(x => EF.Property<int>(x, "Id"))
             .ToListAsync();
     }
