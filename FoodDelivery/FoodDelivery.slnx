@@ -6,4 +6,5 @@
   <Project Path="FoodDelivery.Contracts/FoodDelivery.Contracts.csproj" />
   <Project Path="FoodDelivery.Domain/FoodDelivery.Domain.csproj" />
   <Project Path="FoodDelivery.Tests/FoodDelivery.Tests.csproj" />
+  <Project Path="FoodDelivery.Generator/FoodDelivery.Generator.csproj" />
 </Solution>
